@@ -1,0 +1,3312 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html><head></head><body>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    
+    
+    
+    
+
+
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h1>COMP30760 Assignment 1 (Global Warming API)<a rel="noopener" class="anchor-link" href="#COMP30760-Assignment-1-(Global-Warming-API)">&#182;</a></h1><h3>DATA RETRIEVING (WEB Scrapping)<a rel="noopener" class="anchor-link" href="#DATA-RETRIEVING-(WEB-Scrapping)">&#182;</a></h3><p>In this section, data from global warming API was scraped. The API contains data about the temperature, Co2 emissions, methane, nitrous and ice level, over the past years. The data were collected in json format.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1519]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span> <span class="nn">re</span>
+<span class="kn">import</span> <span class="nn">json</span> 
+<span class="kn">import</span> <span class="nn">urllib.request</span>
+<span class="kn">import</span> <span class="nn">bs4</span>
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+<span class="kn">import</span> <span class="nn">matplotlib</span>
+<span class="kn">import</span> <span class="nn">matplotlib.pyplot</span> <span class="k">as</span> <span class="nn">plt</span>
+<span class="o">%</span><span class="k">matplotlib</span> inline
+
+<span class="n">links</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;https://global-warming.org/api/temperature-api&quot;</span><span class="p">,</span><span class="s2">&quot;https://global-warming.org/api/co2-api&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;https://global-warming.org/api/methane-api&quot;</span><span class="p">,</span> <span class="s2">&quot;https://global-warming.org/api/nitrous-oxide-api&quot;</span><span class="p">,</span>
+         <span class="s2">&quot; https://global-warming.org/api/arctic-api&quot;</span><span class="p">]</span> <span class="c1"># URLs of all the APIs that we will scrape</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>  
+    <span class="n">response</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">links</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>      <span class="c1"># retrieving the data in an array</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>  
+    <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">parsed</span><span class="p">))</span>
+    
+<span class="c1">#whitespaced = json.dumps(data, indent=4)</span>
+<span class="c1"># initializing the arrays that will store the json objects relivant to each data set</span>
+<span class="n">temp_data</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">co2_data</span>  <span class="o">=</span><span class="p">[]</span>
+<span class="n">methane_data</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">nitrous_data</span> <span class="o">=</span><span class="p">[]</span>
+<span class="n">ice_data</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="n">temp_data</span>    <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>              <span class="c1"># storing each data set in the specified list, (array of json objects)</span>
+<span class="n">co2_data</span>     <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">methane_data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+<span class="n">nitrous_data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="n">ice_data</span>     <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Data Filtering and Preprocessing<a rel="noopener" class="anchor-link" href="#Data-Filtering-and-Preprocessing">&#182;</a></h2><p>Before we can analyse and present the data, we have to filter, and turn into a usable and clean format.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1520]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># First: The temperature data preprocessing and cleaning </span>
+<span class="n">temp_clean_data</span> <span class="o">=</span> <span class="p">[]</span>   <span class="c1"># clean data array of json objects</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">temp_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">])):</span>              <span class="c1">#going over every object in the array</span>
+    <span class="k">if</span> <span class="p">(</span> <span class="p">(</span><span class="n">temp_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">][</span><span class="mi">5</span><span class="p">:</span><span class="mi">7</span><span class="p">])</span> <span class="o">==</span> <span class="s2">&quot;29&quot;</span><span class="p">):</span>  <span class="c1"># filter the data object when the year has &quot;29&quot;  eg. 1880.29, will be chosen </span>
+         <span class="n">temp_clean_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">temp_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">])</span>  <span class="c1"># append the object that satisfies the condition to the clean data array of objects</span>
+
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">temp_clean_data</span><span class="p">)):</span>  <span class="c1"># go over every object </span>
+    <span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span> <span class="p">(</span><span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">])</span>  <span class="c1"># casting the year to an float then to an integer</span>
+    <span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">])</span>    <span class="c1"># to interger </span>
+    
+<span class="n">year</span> <span class="o">=</span> <span class="p">[]</span>           <span class="c1"># creating array that will have the year values </span>
+<span class="n">station_temp</span> <span class="o">=</span> <span class="p">[]</span>   <span class="c1"># creating array that will have the station temperature values </span>
+<span class="n">land_temp</span> <span class="o">=</span> <span class="p">[]</span>      <span class="c1"># creating array that will have the land temperature values </span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">temp_clean_data</span><span class="p">)):</span>    <span class="c1"># go over the clean data </span>
+    <span class="n">year</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;time&quot;</span><span class="p">])</span>               <span class="c1"># appending the year in the current object to the year array</span>
+    <span class="n">station_temp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span> <span class="p">(</span><span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;station&quot;</span><span class="p">]))</span> <span class="c1"># appending the station temperature in the current object to the station temperature array</span>
+    <span class="n">land_temp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">temp_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;land&quot;</span><span class="p">]))</span> <span class="c1"># appending the land temperature in the current object to the land temperature array</span>
+
+<span class="n">temp_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span> <span class="s2">&quot;Station Temperature (C)&quot;</span> <span class="p">:</span> <span class="n">station_temp</span><span class="p">,</span> <span class="s2">&quot;Land Temperature (C)&quot;</span> <span class="p">:</span> <span class="n">land_temp</span><span class="p">}</span> <span class="c1"># creating the dictionary with the keys and values, where the values are the arrays</span>
+<span class="n">temperature_data_frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">temp_dict</span><span class="p">)</span>  <span class="c1"># creating pandas data frame from the dictionary</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1521]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1">#===============================================================</span>
+<span class="c1">#Co2 levels data preprocessing </span>
+<span class="c1"># same for temperature </span>
+
+<span class="n">co2_clean_data</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># clean data array of objects </span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">co2_data</span><span class="p">[</span><span class="s2">&quot;co2&quot;</span><span class="p">])):</span>   <span class="c1"># go over every object in the not clean data erray</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">co2_data</span><span class="p">[</span><span class="s2">&quot;co2&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;day&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;1&quot;</span><span class="p">):</span>    <span class="c1"># since the not clean data object has daily co2 levels, we will only choose the first day of every month for convenience so the data will be monthly data</span>
+        <span class="n">co2_clean_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">co2_data</span><span class="p">[</span><span class="s2">&quot;co2&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">])</span> <span class="c1"># if the object satisfies the condition add the object to the clean data array</span>
+
+    <span class="c1"># manthly cycle from 2012 to 2022</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">co2_clean_data</span><span class="p">)):</span> <span class="c1"># go over every object </span>
+    <span class="n">co2_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span> <span class="p">(</span><span class="s2">&quot;day&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="c1"># remove the day key and values so the data will be monthly data </span>
+    
+
+<span class="n">year</span> <span class="o">=</span> <span class="p">[]</span>    <span class="c1"># year array</span>
+<span class="n">month</span> <span class="o">=</span> <span class="p">[]</span>   <span class="c1"># month array</span>
+<span class="n">carbon_cycle</span> <span class="o">=</span> <span class="p">[]</span> <span class="c1"># carbon cycle values array </span>
+<span class="n">trend</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># carbon cycle tend values array </span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">co2_clean_data</span><span class="p">)):</span>  <span class="c1"># go over every object  and append each value to its designated array above  </span>
+    <span class="n">year</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">co2_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;year&quot;</span><span class="p">])</span>
+    <span class="n">month</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">co2_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;month&quot;</span><span class="p">])</span>               <span class="c1"># putting the values in their specified array </span>
+    <span class="n">carbon_cycle</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">co2_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;cycle&quot;</span><span class="p">])</span>
+    <span class="n">trend</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">co2_clean_data</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;trend&quot;</span><span class="p">])</span>
+    
+<span class="n">co2_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span> <span class="s2">&quot;Month&quot;</span><span class="p">:</span><span class="n">month</span><span class="p">,</span> <span class="s2">&quot;Co</span><span class="se">\u2082</span><span class="s2"> Cycle&quot;</span><span class="p">:</span><span class="n">carbon_cycle</span><span class="p">,</span> <span class="s2">&quot;Trend&quot;</span><span class="p">:</span><span class="n">trend</span><span class="p">}</span>  <span class="c1"># creeating a dictionary with array values</span>
+
+<span class="n">co2_data_frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="p">(</span><span class="n">co2_dict</span><span class="p">)</span> <span class="c1"># creating pandas data frame</span>
+<span class="c1">#=================================================================</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1522]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1">#methane dat preprocessing</span>
+<span class="n">month</span> <span class="o">=</span> <span class="p">[]</span>     
+<span class="n">year</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">average_methane</span> <span class="o">=</span> <span class="p">[]</span>    <span class="c1"># average methane level vlues array </span>
+<span class="n">average_uncertain_methane</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># average uncertainity in methane level array</span>
+<span class="n">trend</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># trend values array</span>
+<span class="n">trend_uncertainity</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># trend uncertainity array</span>
+
+<span class="c1"># now going over every object in the not clean data, and appending the values to their designated array </span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">])):</span>
+        <span class="n">month</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">][</span><span class="mi">5</span><span class="p">:</span><span class="mi">7</span><span class="p">])</span>      <span class="c1"># last two digits of the year(date) are the month values  </span>
+        <span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">])</span>    <span class="c1"># casting the date to float then to integer to take off the decimal in the date (month taken in the previous line)</span>
+        <span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span> <span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="p">)</span>   <span class="c1"># casting</span>
+        <span class="n">year</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">])</span>                                         
+        <span class="n">average_methane</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;average&quot;</span><span class="p">])</span>               <span class="c1"># appending the rest of the values to the specified array</span>
+        <span class="n">average_uncertain_methane</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;averageUnc&quot;</span><span class="p">])</span>
+        <span class="n">trend</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;trend&quot;</span><span class="p">])</span>
+        <span class="n">trend_uncertainity</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">methane_data</span><span class="p">[</span><span class="s2">&quot;methane&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;trendUnc&quot;</span><span class="p">])</span>
+        
+<span class="n">methane_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span> <span class="s2">&quot;Month&quot;</span><span class="p">:</span><span class="n">month</span><span class="p">,</span> <span class="s2">&quot;Methane Level(ppb)&quot;</span><span class="p">:</span><span class="n">average_methane</span><span class="p">,</span>
+                <span class="s2">&quot;Methane Level Uncertainity(ppb)&quot;</span><span class="p">:</span> <span class="n">average_uncertain_methane</span><span class="p">,</span> <span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">:</span><span class="n">trend</span><span class="p">,</span>    <span class="c1">#  creating the dictionary with unique keys, the velues are the arrays filled in the previous step</span>
+                <span class="s2">&quot;Trend Uncertainity (ppb)&quot;</span><span class="p">:</span><span class="n">trend_uncertainity</span><span class="p">}</span>
+
+<span class="n">methane_data_frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">methane_dict</span><span class="p">)</span>   <span class="c1"># creating a pandas data frame from the dictionary</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1523]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1">#nitrous oxide data filtering </span>
+<span class="c1">#nitrous_data</span>
+<span class="n">month</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">year</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">average_nitrous</span> <span class="o">=</span> <span class="p">[]</span>       <span class="c1"># craeting an array for every feature in the raw data</span>
+<span class="n">average_uncertain_nitrous</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">trend</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">trend_uncertainity</span> <span class="o">=</span> <span class="p">[]</span>
+
+
+
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">])):</span>
+        <span class="n">month</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">][</span><span class="mi">5</span><span class="p">:</span><span class="mi">7</span><span class="p">])</span>   <span class="c1"># getting the month wich the last 2 digits of the data</span>
+        <span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">])</span>  <span class="c1"># casting the data to float then integer </span>
+        <span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span> <span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">]</span> <span class="p">)</span> <span class="c1"># casting the data to integer to take off the month digits </span>
+        <span class="n">year</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;date&quot;</span><span class="p">])</span>
+        <span class="n">average_nitrous</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;average&quot;</span><span class="p">])</span>
+        <span class="n">average_uncertain_nitrous</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;averageUnc&quot;</span><span class="p">])</span>    <span class="c1"># appending every data feature value to its designated array</span>
+        <span class="n">trend</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;trend&quot;</span><span class="p">])</span>
+        <span class="n">trend_uncertainity</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nitrous_data</span><span class="p">[</span><span class="s2">&quot;nitrous&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;trendUnc&quot;</span><span class="p">])</span>
+<span class="n">nitrous_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span> <span class="s2">&quot;Month&quot;</span><span class="p">:</span><span class="n">month</span><span class="p">,</span> <span class="s2">&quot;N</span><span class="se">\u2082</span><span class="s2">O Level(ppb)&quot;</span><span class="p">:</span><span class="n">average_nitrous</span><span class="p">,</span> 
+                <span class="s2">&quot;N</span><span class="se">\u2082</span><span class="s2">O Level Uncertainity(ppb)&quot;</span><span class="p">:</span> <span class="n">average_uncertain_nitrous</span><span class="p">,</span> <span class="s2">&quot;N</span><span class="se">\u2082</span><span class="s2">O Trend (ppb)&quot;</span><span class="p">:</span> <span class="n">trend</span><span class="p">,</span>  <span class="c1"># creating the dictionary</span>
+                <span class="s2">&quot;N</span><span class="se">\u2082</span><span class="s2">O Trend Uncertainity (ppb)&quot;</span><span class="p">:</span><span class="n">trend_uncertainity</span><span class="p">}</span>
+
+<span class="n">nitrous_data_frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">nitrous_dict</span><span class="p">)</span>  <span class="c1"># creating the data frame</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1524]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># melted ice data filtering </span>
+<span class="c1"># ice_data</span>
+<span class="n">year</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">area</span> <span class="o">=</span><span class="p">[]</span>
+<span class="n">extent</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ice_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">])):</span> <span class="c1"># go over every object </span>
+    <span class="n">year</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ice_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;year&quot;</span><span class="p">])</span>
+    <span class="n">area</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ice_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;area&quot;</span><span class="p">])</span>          <span class="c1"># append the values to their designated array </span>
+    <span class="n">extent</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">ice_data</span><span class="p">[</span><span class="s2">&quot;result&quot;</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;extent&quot;</span><span class="p">])</span>
+
+    
+<span class="n">ice_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span> <span class="s2">&quot;Ice Area (million km</span><span class="se">\u00b2</span><span class="s2">)&quot;</span><span class="p">:</span><span class="n">area</span><span class="p">,</span> <span class="s2">&quot;Ice Extent 15% - (million km</span><span class="se">\u00b2</span><span class="s2">)&quot;</span><span class="p">:</span><span class="n">extent</span><span class="p">}</span>  <span class="c1"># creating the dictionary </span>
+<span class="n">ice_data_frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">ice_dict</span><span class="p">)</span>  <span class="c1"># creating the data frame</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Data Saving<a rel="noopener" class="anchor-link" href="#Data-Saving">&#182;</a></h2><p>After filtering the data obtained from the API and creating the data frames for each measurement. We need to store the data frames in an appropriate format. I have chosen to store the data in json format.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1525]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="sd">&#39;&#39;&#39;Storing all the data frames in one python dictionary where the key is just the handle of the data frame</span>
+<span class="sd">this will allow us to create files and name it by each data frame name and store the data frame in that file &#39;&#39;&#39;</span>
+
+<span class="n">all_data_frames</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">:</span> <span class="n">temperature_data_frame</span><span class="p">,</span>
+                   <span class="s2">&quot;co2_data_frame&quot;</span><span class="p">:</span><span class="n">co2_data_frame</span><span class="p">,</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">:</span><span class="n">methane_data_frame</span><span class="p">,</span>
+                   <span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">:</span><span class="n">nitrous_data_frame</span><span class="p">,</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">:</span><span class="n">ice_data_frame</span><span class="p">}</span>  <span class="c1">#data frames are values of keys stored in a dictionary</span>
+
+<span class="k">for</span> <span class="n">data_frame</span> <span class="ow">in</span> <span class="n">all_data_frames</span><span class="p">:</span>  <span class="c1"># go over each key in the dictionary that has all the data frames</span>
+    <span class="n">fname</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%s</span><span class="s2">.json&quot;</span> <span class="o">%</span> <span class="n">data_frame</span>  <span class="c1"># initializing the file name using the key from the dictionary for each data frame</span>
+    <span class="n">out_path</span> <span class="o">=</span> <span class="s2">&quot;C:/Master&#39;s/Second Trimester/Data Science/First Assignment/&quot;</span> <span class="o">+</span> <span class="n">fname</span>  <span class="c1"># setting the path where the data files will be stored </span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Writing </span><span class="si">%s</span><span class="s2">&quot;</span> <span class="o">%</span> <span class="n">out_path</span><span class="p">)</span>     <span class="c1">#just print the process of what is being done at the moment</span>
+    <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span><span class="o">.</span><span class="n">to_json</span><span class="p">(</span><span class="n">out_path</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span> <span class="c1"># storing the data frame in json format</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>Writing C:/Master&#39;s/Second Trimester/Data Science/First Assignment/temperature_data_frame.json
+Writing C:/Master&#39;s/Second Trimester/Data Science/First Assignment/co2_data_frame.json
+Writing C:/Master&#39;s/Second Trimester/Data Science/First Assignment/methane_data_frame.json
+Writing C:/Master&#39;s/Second Trimester/Data Science/First Assignment/nitrous_data_frame.json
+Writing C:/Master&#39;s/Second Trimester/Data Science/First Assignment/ice_data_frame.json
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Data Loading<a rel="noopener" class="anchor-link" href="#Data-Loading">&#182;</a></h2><p>Loading the data stored in the previous step</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1526]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">data_frames_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">,</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">,</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">,</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">,</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span>
+<span class="n">all_data_frames</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># initializing the dictionary to store the loaded data frames</span>
+
+<span class="k">for</span> <span class="n">data_frame</span> <span class="ow">in</span> <span class="n">data_frames_names</span><span class="p">:</span>
+    <span class="n">fname</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%s</span><span class="s2">.json&quot;</span> <span class="o">%</span> <span class="n">data_frame</span>
+    <span class="n">in_path</span> <span class="o">=</span><span class="s2">&quot;C:/Master&#39;s/Second Trimester/Data Science/First Assignment/&quot;</span> <span class="o">+</span> <span class="n">fname</span> 
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Reading </span><span class="si">%s</span><span class="s2">&quot;</span> <span class="o">%</span> <span class="n">in_path</span><span class="p">)</span>  
+    <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_json</span><span class="p">(</span><span class="n">in_path</span><span class="p">)</span>  <span class="c1"># adding the data frame to the dictionary with its name as the key</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">&quot;Month&quot;</span><span class="p">):</span>   <span class="c1"># if there is no month feature then set the index to the &quot;Year&quot;  only</span>
+        <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span><span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">&quot;Year&quot;</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>  <span class="c1"># if there is a month column </span>
+        <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="n">data_frame</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">&quot;Year&quot;</span><span class="p">,</span> <span class="s2">&quot;Month&quot;</span><span class="p">])</span> <span class="c1"># set the &quot;Month&quot; and the &quot;Year&quot; as the indecis of the data frame</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>Reading C:/Master&#39;s/Second Trimester/Data Science/First Assignment/temperature_data_frame.json
+Reading C:/Master&#39;s/Second Trimester/Data Science/First Assignment/co2_data_frame.json
+Reading C:/Master&#39;s/Second Trimester/Data Science/First Assignment/methane_data_frame.json
+Reading C:/Master&#39;s/Second Trimester/Data Science/First Assignment/nitrous_data_frame.json
+Reading C:/Master&#39;s/Second Trimester/Data Science/First Assignment/ice_data_frame.json
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Data Verification<a rel="noopener" class="anchor-link" href="#Data-Verification">&#182;</a></h2><p>After retrieving, filtering and preprocessing the data, and storing it in an appropriate format and reloading it. We have to make sure that the data stored in the data frames meets our expecations on the data frame size, features and indices.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1527]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1527]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Ice Area (million km&#178;)</th>
+      <th>Ice Extent 15% - (million km&#178;)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1979</th>
+      <td>4.58</td>
+      <td>7.05</td>
+    </tr>
+    <tr>
+      <th>1980</th>
+      <td>4.87</td>
+      <td>7.67</td>
+    </tr>
+    <tr>
+      <th>1981</th>
+      <td>4.44</td>
+      <td>7.14</td>
+    </tr>
+    <tr>
+      <th>1982</th>
+      <td>4.43</td>
+      <td>7.30</td>
+    </tr>
+    <tr>
+      <th>1983</th>
+      <td>4.70</td>
+      <td>7.39</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<ul>
+<li>Ice data frame.</li>
+</ul>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1528]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1528]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Station Temperature (C)</th>
+      <th>Land Temperature (C)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1880</th>
+      <td>-0.46</td>
+      <td>-0.15</td>
+    </tr>
+    <tr>
+      <th>1881</th>
+      <td>0.02</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <th>1882</th>
+      <td>-0.49</td>
+      <td>-0.16</td>
+    </tr>
+    <tr>
+      <th>1883</th>
+      <td>-0.34</td>
+      <td>-0.18</td>
+    </tr>
+    <tr>
+      <th>1884</th>
+      <td>-0.61</td>
+      <td>-0.39</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<ul>
+<li>Temperature data frame. </li>
+</ul>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>While for Co2, Methane and the nitrous the data were daily collected but we have cut it down to only the monthly levels for convenience. See the following data frames.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1529]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1529]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>Co₂ Cycle</th>
+      <th>Trend</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th>Month</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="5" valign="top">2012</th>
+      <th>1</th>
+      <td>392.92</td>
+      <td>391.50</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>393.45</td>
+      <td>391.69</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>393.49</td>
+      <td>391.88</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>394.02</td>
+      <td>392.08</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>394.57</td>
+      <td>392.28</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<ul>
+<li>Co2 level data frame.</li>
+</ul>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1530]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1530]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>Methane Level(ppb)</th>
+      <th>Methane Level Uncertainity(ppb)</th>
+      <th>Trend (ppb)</th>
+      <th>Trend Uncertainity (ppb)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th>Month</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="4" valign="top">1983</th>
+      <th>9</th>
+      <td>1638.4</td>
+      <td>2.3</td>
+      <td>1635.9</td>
+      <td>1.3</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>1644.8</td>
+      <td>1.4</td>
+      <td>1636.5</td>
+      <td>1.2</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>1642.6</td>
+      <td>0.8</td>
+      <td>1637.3</td>
+      <td>1.2</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>1639.5</td>
+      <td>1.0</td>
+      <td>1638.1</td>
+      <td>1.1</td>
+    </tr>
+    <tr>
+      <th>1984</th>
+      <th>1</th>
+      <td>1638.7</td>
+      <td>1.9</td>
+      <td>1639.0</td>
+      <td>1.0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<ul>
+<li>Methane level data frame.</li>
+</ul>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1531]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1531]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>N₂O Level(ppb)</th>
+      <th>N₂O Level Uncertainity(ppb)</th>
+      <th>N₂O Trend (ppb)</th>
+      <th>N₂O Trend Uncertainity (ppb)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th>Month</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="5" valign="top">2001</th>
+      <th>3</th>
+      <td>316.2</td>
+      <td>0.2</td>
+      <td>316.2</td>
+      <td>0.1</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>316.1</td>
+      <td>0.1</td>
+      <td>316.2</td>
+      <td>0.1</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>316.1</td>
+      <td>0.1</td>
+      <td>316.3</td>
+      <td>0.1</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>316.2</td>
+      <td>0.1</td>
+      <td>316.3</td>
+      <td>0.1</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>316.2</td>
+      <td>0.1</td>
+      <td>316.4</td>
+      <td>0.1</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<ul>
+<li>Nitrous level data frame.</li>
+</ul>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Data Analysis<a rel="noopener" class="anchor-link" href="#Data-Analysis">&#182;</a></h2>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h3>Temperature Data Analysis<a rel="noopener" class="anchor-link" href="#Temperature-Data-Analysis">&#182;</a></h3>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Let first get the statistical data for the data temperature data frame for both the land and the station temperature.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1532]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>  <span class="c1"># getting the statistical values for each column</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1532]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Station Temperature (C)</th>
+      <th>Land Temperature (C)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>142.000000</td>
+      <td>142.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>0.085845</td>
+      <td>0.052254</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>0.473062</td>
+      <td>0.385090</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>-0.820000</td>
+      <td>-0.580000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>-0.245000</td>
+      <td>-0.250000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>-0.030000</td>
+      <td>-0.030000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>0.360000</td>
+      <td>0.277500</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>1.470000</td>
+      <td>1.130000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that we have obtained temperature data for the past 142 years, since 1880. The most important stastical data we must consider are the average, the maximum, and the minumum temperature measured over the 142 years. We will use these statistical values to get the mean nomalized (measured - average), and the min-max normalized (measured - min / (max - min)).</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>First, we will plot the actual measured temperatures over the 142 years. We will plot the temperature on the y-axis, and the year on the x-axis for both the land temperature and the station temperature for every year in the temperature data frame.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1533]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>   <span class="c1"># creating the figure</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="c1"># plotting the data frame (2 columns)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>  <span class="c1"># set x label</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Temperature(C).&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span> <span class="c1"># set the y label</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Temperature from 1880 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span> <span class="c1"># set the title</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>  <span class="c1"># show the plot</span>
+<span class="kn">from</span> <span class="nn">IPython.core.display</span> <span class="kn">import</span> <span class="n">HTML</span>    <span class="c1">#* this is just to make the plot appear in the middle of the page </span>
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {                   </span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>&lt;Figure size 432x288 with 0 Axes&gt;</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1533]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Station Temperature (C)</th>
+      <th>Land Temperature (C)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1880</th>
+      <td>-0.46</td>
+      <td>-0.15</td>
+    </tr>
+    <tr>
+      <th>1881</th>
+      <td>0.02</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <th>1882</th>
+      <td>-0.49</td>
+      <td>-0.16</td>
+    </tr>
+    <tr>
+      <th>1883</th>
+      <td>-0.34</td>
+      <td>-0.18</td>
+    </tr>
+    <tr>
+      <th>1884</th>
+      <td>-0.61</td>
+      <td>-0.39</td>
+    </tr>
+    <tr>
+      <th>...</th>
+      <td>...</td>
+      <td>...</td>
+    </tr>
+    <tr>
+      <th>2017</th>
+      <td>1.19</td>
+      <td>0.94</td>
+    </tr>
+    <tr>
+      <th>2018</th>
+      <td>1.24</td>
+      <td>0.88</td>
+    </tr>
+    <tr>
+      <th>2019</th>
+      <td>1.32</td>
+      <td>1.01</td>
+    </tr>
+    <tr>
+      <th>2020</th>
+      <td>1.47</td>
+      <td>1.13</td>
+    </tr>
+    <tr>
+      <th>2021</th>
+      <td>1.01</td>
+      <td>0.76</td>
+    </tr>
+  </tbody>
+</table>
+<p>142 rows &#215; 2 columns</p>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that for both the station and the land temperature, there has been a positive trend in measured temperature over the past 142 years. <strong>Later, we will see if this temperature rise has affected the ice area.</strong></p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1534]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">year_max</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>  <span class="c1"># max temperature year</span>
+<span class="n">year_min</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">idxmin</span><span class="p">()</span>  <span class="c1"># min temperature year</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the maximum land temperature was </span><span class="si">%d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">year_max</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the minimum land temperature was </span><span class="si">%d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">year_min</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre><span class="ansi-bold">The year that had the maximum land temperature was 2020</span>
+<span class="ansi-bold">The year that had the minimum land temperature was 1909</span>
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Now, we will plot the average nomalized values for both the land and the station temperature. This will output postive values meaning that the temperature is higher than the average, and negative values meaning that the measured tmeperature is lower than the average over the 142 years.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1535]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">average_normalized_df</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="c1"># normalizing the measurements by subtracting the average value of the column</span>
+<span class="n">average_normalized_df</span><span class="p">[</span><span class="s2">&quot;positive&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">average_normalized_df</span><span class="p">[</span><span class="s1">&#39;Land Temperature (C)&#39;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="c1"># creating positive columna, true if the normalized value is positive</span>
+<span class="n">average_normalized_df</span><span class="p">[</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">&quot;bar&quot;</span><span class="p">,</span> <span class="n">color</span> <span class="o">=</span> <span class="n">average_normalized_df</span><span class="o">.</span><span class="n">positive</span><span class="o">.</span><span class="n">map</span><span class="p">({</span><span class="kc">True</span><span class="p">:</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">:</span> <span class="s1">&#39;b&#39;</span><span class="p">}))</span> <span class="c1"># mapping the bar plot colous, positive in red, negative in blue</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Average Normalized Temperature (C)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Average Normalized Land Temperature from 1880 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xticks</span><span class="p">([])</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1535]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that the average normalized plot is approximately the same as the actual measured temperature plots. This is because the average value of the temperature is close to zero. The bar chart shows the temperature that is higher than the average in red and the lower than the average in blue, the temperature values has been greater than the average since 1980.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Another important plot is the min-max normalized plot.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1536]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">min_max_normalized_df</span> <span class="o">=</span> <span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>  <span class="c1"># max - min normalizing first step</span>
+<span class="n">min_max_normalized_df</span> <span class="o">=</span> <span class="n">min_max_normalized_df</span><span class="o">/</span> <span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>  <span class="c1"># max - min normalization</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">min_max_normalized_df</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Max-Min Normalized Temperature&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Max-Min Normalized Temperature Percentages from 1880 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>&lt;Figure size 432x288 with 0 Axes&gt;</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that the max-min normalized plot, the values are between 0-1, no negative values.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>To show the the rate of change of the temperature with respect to the years. We can plot the derivative of the land temperature, then we can look at the year when the change was maximum. Indicating that year has exhibited the biggest increase in temperature.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1537]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">periods</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span> <span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># differentiating the land temperature column</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Temperature Rate of Change (C/Year)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Land Temperature Rate of Change from 1880 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">year_max</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">periods</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>  <span class="c1"># year that had the maximum land temperature</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the maximum increase in the land temperature was </span><span class="si">%d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">year_max</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>    
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre><span class="ansi-bold">The year that had the maximum increase in the land temperature was 2016</span>
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h3>Ice Data Anaysis<a rel="noopener" class="anchor-link" href="#Ice-Data-Anaysis">&#182;</a></h3>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>The same as before, we will start with the statistical values for the ice data.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1538]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1538]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Ice Area (million km&#178;)</th>
+      <th>Ice Extent 15% - (million km&#178;)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>41.000000</td>
+      <td>41.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>4.186341</td>
+      <td>6.067317</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>0.772262</td>
+      <td>1.116246</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>2.410000</td>
+      <td>3.570000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>3.740000</td>
+      <td>5.210000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>4.300000</td>
+      <td>6.140000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>4.590000</td>
+      <td>7.050000</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>5.640000</td>
+      <td>7.670000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>To understand the difference between the ice area and ice extent values, Please take a look at the following pohoto or visit <strong>Ice Area and Extent</strong> below.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p><img src="javascript://" alt="ice_area_extent.png"/></p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1539]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span> <span class="nn">IPython.core.display</span> <span class="kn">import</span> <span class="n">display</span><span class="p">,</span> <span class="n">HTML</span>  
+<span class="nb">print</span> <span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">More information on the ice area and extent can be found in the link below.&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;&lt;a href=&quot;https://blogs.egu.eu/divisions/cr/2020/04/10/did-you-know-the-difference-between-sea-ice-area-and-sea-ice-extent/&quot;&gt;Ice Area and Extent&lt;/a&gt;&quot;&quot;&quot;</span><span class="p">))</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>
+More information on the ice area and extent can be found in the link below.
+</pre>
+</div>
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output">
+<a rel="noopener" href="https://blogs.egu.eu/divisions/cr/2020/04/10/did-you-know-the-difference-between-sea-ice-area-and-sea-ice-extent/">Ice Area and Extent</a>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>First we will plot the ice extent and the area on the same graph.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1540]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">25</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">&quot;bar&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Ice Area/Extent (million km</span><span class="se">\u00b2</span><span class="s2">).&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Ice Area/Extent from 1979 to 2019&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>&lt;Figure size 432x288 with 0 Axes&gt;</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1540]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>The ice area is simply the total area that is covered with ice. However, the ice extent is measured in the sense that if any area that 15% of it is covered with ice, then the total area is considered to ice area. Therefore, the ice extent is always greater than the ice area.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1541]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">year_max</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Ice Area (million km&#178;)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+<span class="n">year_min</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Ice Area (million km&#178;)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">idxmin</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the maximum ice area was </span><span class="si">%d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">year_max</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the minimum ice area was </span><span class="si">%d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">year_min</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre><span class="ansi-bold">The year that had the maximum ice area was 1987</span>
+<span class="ansi-bold">The year that had the minimum ice area was 2012</span>
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that the ice extent and the ice area have a declining trend over the period the measurements were taken over. We will now plot the average normalized ice area and extent.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1542]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">average_normalized_area</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">average_normalized_extent</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="n">average_normalized_area</span><span class="p">[</span><span class="s2">&quot;positive&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">average_normalized_area</span><span class="p">[</span><span class="s2">&quot;Ice Area (million km&#178;)&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+<span class="n">average_normalized_extent</span><span class="p">[</span><span class="s2">&quot;positive&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">average_normalized_extent</span><span class="p">[</span><span class="s2">&quot;Ice Extent 15% - (million km&#178;)&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+
+<span class="n">fig</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="mi">8</span><span class="p">))</span>
+<span class="n">ax1</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">add_subplot</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">average_normalized_area</span><span class="p">[</span><span class="s2">&quot;Ice Area (million km&#178;)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">sharex</span><span class="o">=</span> <span class="kc">True</span><span class="p">,</span><span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">&quot;bar&quot;</span><span class="p">,</span> <span class="n">color</span> <span class="o">=</span> <span class="n">average_normalized_area</span><span class="o">.</span><span class="n">positive</span><span class="o">.</span><span class="n">map</span><span class="p">({</span><span class="kc">True</span><span class="p">:</span><span class="s1">&#39;b&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">:</span> <span class="s1">&#39;r&#39;</span><span class="p">})</span> <span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Average Normalized Area (million km</span><span class="se">\u00b2</span><span class="s2">).&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Average Normalized Area from 1979 to 2019&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+
+<span class="n">ax2</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">add_subplot</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">average_normalized_area</span><span class="p">[</span><span class="s2">&quot;Ice Extent 15% - (million km&#178;)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">sharex</span><span class="o">=</span> <span class="kc">True</span><span class="p">,</span><span class="n">linewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">&quot;bar&quot;</span><span class="p">,</span> <span class="n">color</span> <span class="o">=</span> <span class="n">average_normalized_extent</span><span class="o">.</span><span class="n">positive</span><span class="o">.</span><span class="n">map</span><span class="p">({</span><span class="kc">True</span><span class="p">:</span><span class="s1">&#39;b&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">:</span> <span class="s1">&#39;r&#39;</span><span class="p">})</span> <span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Average Normalized Extent (million km</span><span class="se">\u00b2</span><span class="s2">).&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Average Normalized Extent from 1979 to 2019&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1542]:</div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult">
+<pre>Text(0.5, 1.0, &#39;Average Normalized Extent from 1979 to 2019&#39;)</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that the bar chart shows the years when the ice area and extent were above the mean value in blue. But when the ice area and extent were below the average, the chart is in red, which means that the ice area and extent are dropping meaning negative effects on the environment and sea levels getting higher.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Now, we will observe the corellation between the land temperature levels and the ice area between 1979 and 2019, refering to the data obtained in the previous part where the temperatrue data was analyzed.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1543]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">temp_compare_df</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;temperature_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[(</span><span class="mi">1979</span><span class="o">-</span><span class="mi">1880</span><span class="p">):</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># getting the temperature from 1979 to 2019</span>
+<span class="n">ice_compare_df</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;ice_data_frame&quot;</span><span class="p">]</span>  <span class="c1"># copy of the ice data frame</span>
+<span class="n">ice_compare_df</span><span class="p">[</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">temp_compare_df</span><span class="p">[</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">]</span> <span class="c1"># adding the land temperature column</span>
+<span class="n">ice_compare_df</span> <span class="o">=</span> <span class="n">ice_compare_df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span> <span class="o">=</span> <span class="s2">&quot;Ice Extent 15% - (million km&#178;)&quot;</span><span class="p">)</span> <span class="c1"># dropping the ice extent column, since the ice area is more acurate measurement to correlate with the land temperature</span>
+<span class="n">ice_compare_df</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span> 
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1543]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Ice Area (million km&#178;)</th>
+      <th>Land Temperature (C)</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1979</th>
+      <td>4.58</td>
+      <td>0.15</td>
+    </tr>
+    <tr>
+      <th>1980</th>
+      <td>4.87</td>
+      <td>0.30</td>
+    </tr>
+    <tr>
+      <th>1981</th>
+      <td>4.44</td>
+      <td>0.33</td>
+    </tr>
+    <tr>
+      <th>1982</th>
+      <td>4.43</td>
+      <td>0.15</td>
+    </tr>
+    <tr>
+      <th>1983</th>
+      <td>4.70</td>
+      <td>0.28</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1544]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax1</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">color</span> <span class="o">=</span> <span class="s1">&#39;tab:red&#39;</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">&#39;Year&#39;</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">&#39;Land Temperature (C)&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ice_compare_df</span><span class="p">[</span><span class="s2">&quot;Land Temperature (C)&quot;</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">labelcolor</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
+
+<span class="n">ax2</span> <span class="o">=</span> <span class="n">ax1</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>  <span class="c1"># instantiate a second axes that shares the same x-axis</span>
+<span class="n">color</span> <span class="o">=</span> <span class="s1">&#39;tab:blue&#39;</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">&#39;Ice Area (million km&#178;)&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>  <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>  <span class="c1"># we already handled the x-label with ax1</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ice_compare_df</span><span class="p">[</span><span class="s2">&quot;Ice Area (million km&#178;)&quot;</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">labelcolor</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>  <span class="c1"># otherwise the right y-label is slightly clipped</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Land Temperature and Ice Area from 1979 to 2019&quot;</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1544]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h3>Co2 Data Analysis<a rel="noopener" class="anchor-link" href="#Co2-Data-Analysis">&#182;</a></h3>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Starting with the the statistical values of the data frame</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1545]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1545]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Co₂ Cycle</th>
+      <th>Trend</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>123.000000</td>
+      <td>123.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>404.259187</td>
+      <td>404.209837</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>7.610822</td>
+      <td>7.399404</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>389.360000</td>
+      <td>391.500000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>397.585000</td>
+      <td>397.685000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>404.420000</td>
+      <td>404.690000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>410.490000</td>
+      <td>410.635000</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>418.650000</td>
+      <td>416.870000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>The carbon dioxide cycle and trend values over the 123 years can be plotted.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1546]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Co₂ Cycle/Trend in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Co₂ Cycle/Trend from 2012 to 2022&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>&lt;Figure size 432x288 with 0 Axes&gt;</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1546]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>In brief, the Co2 cycle is the cycle which carbon circulates in, starting from the atmosphere, then absorbed by trees, then animals and humans eat what plants make, then the carbon is released as Co2 when animals and humans breath. The carbon is mainly rleased to the atmosphere when animals, and humans die, the bodies then are transformed into fossil fuels over millions of years, which is used in the industry that releases the carbon to the atmosphere back again.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Cutting down the trees, and the industrial revolution have made the Co2 levels in the atmosphere go up, disturbing the carbon cycle, increasing the carbon cycle as indicated in the plot, causing the global warming.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>We can see the relationhsip between the Co2 cycle and trend with the land temperature, since the rise in the Co2 cycle causes more global warming effects.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>To get a better understanding of what carbon dioxide cycle is, please watch the 3 minute video. Click on the <strong>Carbon Dioxide Cycle</strong> link below.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1547]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span> <span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Learn about the Carbon Dioxide Cycle: &quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;&lt;a href=&quot;https://www.youtube.com/watch?v=xFE9o-c_pKg&quot;&gt;Carbon Dioxide Cycle&lt;/a&gt;&quot;&quot;&quot;</span><span class="p">))</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>
+Learn about the Carbon Dioxide Cycle: 
+</pre>
+</div>
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output">
+<a rel="noopener" href="https://www.youtube.com/watch?v=xFE9o-c_pKg">Carbon Dioxide Cycle</a>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that from the graph, although the carbon cycle has a wavy shape, meaning that the carbon dioxide levels are going up and down over the year, but the main picture is that the trend the cycle is going is an increasing trend due to the reasons mentioned before.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>We will now plot the max and the min value of the Co2 cycle for each year in the Co2 data frame</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1548]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">years</span> <span class="o">=</span> <span class="p">[]</span>    <span class="c1"># to store the years from 2012 - 2021</span>
+<span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">year_month</span> <span class="ow">in</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">:</span>   <span class="c1"># go over all the data rows in the data frame</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">year_month</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">):</span>          <span class="c1"># choose only the row that has the month is 1</span>
+        <span class="n">years</span><span class="o">.</span><span class="n">append</span> <span class="p">(</span><span class="n">year_month</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>  <span class="c1">#add the year to the list of the years to get all the years in the data frame</span>
+        
+<span class="n">Max</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># maximum list for each year respectively</span>
+<span class="n">Min</span> <span class="o">=</span> <span class="p">[]</span> <span class="c1"># minimum list </span>
+
+<span class="n">MAX</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># starting with max = 0 </span>
+<span class="n">MIN</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="c1"># starting with min = the maximum value in all the data frame rows  </span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">])):</span> <span class="c1"># go over all the rows </span>
+    
+    <span class="k">if</span> <span class="p">((</span><span class="n">i</span> <span class="o">%</span> <span class="mi">12</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)):</span>   <span class="c1"># this is to make the comparing on 12 month basis starting from i =0 to i = 11, this is a year. so when the i % 12 = 0 this means that a new year has started </span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">MAX</span><span class="p">):</span> <span class="c1"># comparing the value for that month with the maximum</span>
+            <span class="n">MAX</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span>  <span class="c1"># change the value of the max</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)):</span>  <span class="c1"># if we reach the last month then we have to append the value eventhough i % 12 != 0</span>
+                <span class="n">Max</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">MAX</span><span class="p">)</span> 
+        
+    <span class="k">elif</span> <span class="p">((</span><span class="n">i</span> <span class="o">%</span> <span class="mi">12</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>    <span class="c1"># here is where the year max value is mainly appended, when the i%12=0, we have to append the MAX value</span>
+        <span class="n">Max</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">MAX</span><span class="p">)</span>  <span class="c1"># appending </span>
+        <span class="n">MAX</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span> <span class="c1"># and more importantly reset the value of MAX to the first month of the year</span>
+
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">])):</span>      <span class="c1"># same procedure but we changed it to be the MIN</span>
+    
+    <span class="k">if</span> <span class="p">((</span><span class="n">i</span> <span class="o">%</span> <span class="mi">12</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">MIN</span><span class="p">):</span> <span class="c1"># compare with the MIN</span>
+            <span class="n">MIN</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span>
+            <span class="k">if</span><span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)):</span>  <span class="c1"># if we reach the last month then we have to append the value eventhough i % 12 != 0</span>
+                <span class="n">Max</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">MAX</span><span class="p">)</span> 
+    <span class="k">elif</span><span class="p">((</span><span class="n">i</span> <span class="o">%</span> <span class="mi">12</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>  <span class="ow">or</span> <span class="n">i</span> <span class="o">==</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)):</span>    
+        <span class="n">Min</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">MIN</span><span class="p">)</span>
+        <span class="n">MIN</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">]</span>  
+        
+        
+<span class="n">years</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="mi">2022</span><span class="p">)</span>        
+<span class="n">max_min_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Year&quot;</span><span class="p">:</span> <span class="n">years</span><span class="p">,</span> <span class="s2">&quot;Max Co2 Cycle (ppb)&quot;</span><span class="p">:</span><span class="n">Max</span><span class="p">,</span> <span class="s2">&quot;Min Co2 Cycle (ppb)&quot;</span><span class="p">:</span><span class="n">Min</span><span class="p">}</span>
+<span class="n">max_min_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">max_min_dict</span><span class="p">)</span> 
+<span class="n">max_min_df</span> <span class="o">=</span> <span class="n">max_min_df</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">&quot;Year&quot;</span><span class="p">])</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>We can now plot for each year the max and the min value of the Co2 cycle.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1549]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">max_min_df</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">&quot;bar&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Co₂ Cycle max/min in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Co₂ Cycle max/min from 2012 to 2022&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre>&lt;Figure size 432x288 with 0 Axes&gt;</pre>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1549]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h3>Methane Data Analysis<a rel="noopener" class="anchor-link" href="#Methane-Data-Analysis">&#182;</a></h3>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Starting with the statistical values.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1550]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1550]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Methane Level(ppb)</th>
+      <th>Methane Level Uncertainity(ppb)</th>
+      <th>Trend (ppb)</th>
+      <th>Trend Uncertainity (ppb)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>458.000000</td>
+      <td>458.000000</td>
+      <td>458.000000</td>
+      <td>458.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>1770.767249</td>
+      <td>0.825109</td>
+      <td>1770.734716</td>
+      <td>0.400873</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>60.301977</td>
+      <td>1.538152</td>
+      <td>60.205034</td>
+      <td>1.464070</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>1637.800000</td>
+      <td>-9.900000</td>
+      <td>1635.900000</td>
+      <td>-9.900000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>1736.900000</td>
+      <td>0.900000</td>
+      <td>1735.625000</td>
+      <td>0.500000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>1774.600000</td>
+      <td>1.000000</td>
+      <td>1773.500000</td>
+      <td>0.600000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>1807.975000</td>
+      <td>1.100000</td>
+      <td>1807.200000</td>
+      <td>0.700000</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>1907.200000</td>
+      <td>2.300000</td>
+      <td>1898.900000</td>
+      <td>1.300000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>We can now plot the methane level and the trend over the given period of time as the following.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1551]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Methane Level(ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Methane Level/Trend in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Methane Level/Trend from 1983 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1551]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that the methane levels have a positive trend over the period of the measurement</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1552]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">errorbar</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">],</span> <span class="n">yerr</span><span class="o">=</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend Uncertainity (ppb)&quot;</span><span class="p">],</span> <span class="n">capsize</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">elinewidth</span><span class="o">=</span><span class="mf">0.1</span><span class="p">);</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Methane Trend with uncertainity in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Methane Trend with uncertainity from 1983 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xticks</span><span class="p">([])</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1552]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>To show the graph clearly, we will plot only a portion of the data frame.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1553]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">portion</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">440</span><span class="p">:</span><span class="o">-</span><span class="mi">3</span><span class="p">]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">errorbar</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">portion</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">portion</span><span class="p">[</span><span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">],</span> <span class="n">yerr</span><span class="o">=</span> <span class="n">portion</span><span class="p">[</span><span class="s2">&quot;Trend Uncertainity (ppb)&quot;</span><span class="p">],</span> <span class="n">capsize</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">elinewidth</span><span class="o">=</span><span class="mi">2</span><span class="p">);</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Methane Trend with uncertainity in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Methane Trend with Uncertainity Zoomed&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1553]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>We can plot the rate of change at wich the trend is increasing.</p>
+
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>plt.figure()
+all_data_frames[&quot;methane_data_frame&quot;][&quot;Trend (ppb)&quot;].diff().plot(figsize=(15,7), linewidth=3)
+plt.xlabel(&quot;Year.Month&quot;, fontsize=16)
+plt.ylabel(&quot;Methane Trend Rate of change (ppb/Month)&quot;, fontsize=12)
+plt.title(&quot;Methane Trend Rate of Change from 1983 to 2021&quot;, fontsize=16)
+plt.grid()
+plt.show()</p>
+<p>HTML(&quot;&quot;&quot;</p>
+<p>
+&quot;&quot;&quot;)</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1554]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">Max_id</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">diff</span><span class="p">()</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[1m&#39;</span> <span class="o">+</span> <span class="s1">&#39;The year that had the maximum rate of increase in methane was </span><span class="si">%d</span><span class="s1">, the month is </span><span class="si">%d</span><span class="s1">.&#39;</span>  <span class="o">%</span> <span class="p">(</span><span class="n">Max_id</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">Max_id</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\033</span><span class="s1">[0m&#39;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+<div class="jp-RenderedText jp-OutputArea-output">
+<pre><span class="ansi-bold">The year that had the maximum rate of increase in methane was 2020, the month is 12.</span>
+</pre>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1555]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Methane Level Uncertainity(ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend Uncertainity (ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Methane Level/Trend Uncertainity in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Methane Level/Trend Uncertainity from 1983 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1555]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h3>Nitrous Data Analysis<a rel="noopener" class="anchor-link" href="#Nitrous-Data-Analysis">&#182;</a></h3>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1556]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1556]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>N₂O Level(ppb)</th>
+      <th>N₂O Level Uncertainity(ppb)</th>
+      <th>N₂O Trend (ppb)</th>
+      <th>N₂O Trend Uncertainity (ppb)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>248.000000</td>
+      <td>248.000000</td>
+      <td>248.000000</td>
+      <td>248.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>324.494758</td>
+      <td>-0.238710</td>
+      <td>324.493952</td>
+      <td>-0.257258</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>5.406423</td>
+      <td>1.879086</td>
+      <td>5.407582</td>
+      <td>1.875138</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>316.100000</td>
+      <td>-9.900000</td>
+      <td>316.200000</td>
+      <td>-9.900000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>319.700000</td>
+      <td>0.100000</td>
+      <td>319.700000</td>
+      <td>0.100000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>324.100000</td>
+      <td>0.100000</td>
+      <td>324.250000</td>
+      <td>0.100000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>328.900000</td>
+      <td>0.100000</td>
+      <td>329.025000</td>
+      <td>0.100000</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>334.600000</td>
+      <td>0.200000</td>
+      <td>334.600000</td>
+      <td>0.200000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Plotting the nitrous level and the trend over the given period of time as the following.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1557]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;N₂O Level(ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;N₂O Trend (ppb)&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">7</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Nitrous Level/Trend in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Nitrous Level/Trend from 2001 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1557]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Note that nitrous level trend is also positive, meaning that this will have negative impact on the temperature levels and the ice area.</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1558]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">errorbar</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;N₂O Trend (ppb)&quot;</span><span class="p">],</span> <span class="n">yerr</span><span class="o">=</span><span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;N₂O Trend Uncertainity (ppb)&quot;</span><span class="p">],</span> <span class="n">capsize</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">elinewidth</span><span class="o">=</span><span class="mf">0.1</span><span class="p">);</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Year.Month&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Nitrous Trend with uncertainity in parts per bilion (ppb)&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;NitrousTrend with uncertainity from 2001 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xticks</span><span class="p">([])</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1558]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1559]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">gases_df</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;co2_data_frame&quot;</span><span class="p">]</span><span class="c1"># creating the data frame that will have all the gases values </span>
+<span class="n">gases_df</span> <span class="p">[</span><span class="s2">&quot;Methane&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;methane_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;Trend (ppb)&quot;</span><span class="p">]</span>   <span class="c1"># adding the methane trend column </span>
+<span class="n">gases_df</span> <span class="p">[</span><span class="s2">&quot;Nitrous&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_data_frames</span><span class="p">[</span><span class="s2">&quot;nitrous_data_frame&quot;</span><span class="p">][</span><span class="s2">&quot;N₂O Trend (ppb)&quot;</span><span class="p">]</span> <span class="c1"># adding the Nitrous trend column</span>
+<span class="n">gases_df</span> <span class="o">=</span> <span class="n">gases_df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span> <span class="o">=</span>  <span class="s2">&quot;Co₂ Cycle&quot;</span><span class="p">)</span> <span class="c1"># dropping the Co2 cycle, since we are considering the trend</span>
+<span class="n">gases_df</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;Trend&quot;</span><span class="p">:</span><span class="s2">&quot;Co2&quot;</span><span class="p">},</span> <span class="n">inplace</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="c1"># changing the Trend for Co2 key to &quot;Co2&quot; key </span>
+<span class="n">gases_df</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1559]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>Co2</th>
+      <th>Methane</th>
+      <th>Nitrous</th>
+    </tr>
+    <tr>
+      <th>Year</th>
+      <th>Month</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="5" valign="top">2012</th>
+      <th>1</th>
+      <td>391.50</td>
+      <td>1806.0</td>
+      <td>324.7</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>391.69</td>
+      <td>1806.4</td>
+      <td>324.7</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>391.88</td>
+      <td>1806.9</td>
+      <td>324.8</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>392.08</td>
+      <td>1807.3</td>
+      <td>324.9</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>392.28</td>
+      <td>1807.8</td>
+      <td>324.9</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>Now that all gases levels are in the same data frame, we can plot it with the levels and the ice levels</p>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[1560]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax1</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span> <span class="o">=</span> <span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="mi">5</span><span class="p">))</span>
+<span class="n">color</span> <span class="o">=</span> <span class="s1">&#39;tab:red&#39;</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">&#39;Year&#39;</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">&#39;Co2 Trend (ppb)&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">gases_df</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">gases_df</span><span class="p">[</span><span class="s2">&quot;Co2&quot;</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">labelcolor</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
+
+<span class="n">ax2</span> <span class="o">=</span> <span class="n">ax1</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>  <span class="c1"># instantiate a second axes that shares the same x-axis</span>
+<span class="n">color</span> <span class="o">=</span> <span class="s1">&#39;tab:blue&#39;</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">&#39;Methane Trend (ppb)&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>  <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>  <span class="c1"># we already handled the x-label with ax1</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">gases_df</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">gases_df</span><span class="p">[</span><span class="s2">&quot;Methane&quot;</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">labelcolor</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">set_label_coords</span><span class="p">(</span><span class="mf">1.08</span><span class="p">,</span> <span class="mf">0.5</span> <span class="p">)</span>
+
+<span class="n">ax3</span> <span class="o">=</span> <span class="n">ax2</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>  <span class="c1"># instantiate a second axes that shares the same x-axis</span>
+<span class="n">color</span> <span class="o">=</span> <span class="s1">&#39;tab:green&#39;</span>
+<span class="n">ax3</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">&#39;Nitrous Trend (ppb)&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>  <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span>  <span class="c1"># we already handled the x-label with ax1</span>
+<span class="n">ax3</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">gases_df</span><span class="o">.</span><span class="n">index</span><span class="p">],</span> <span class="n">gases_df</span><span class="p">[</span><span class="s2">&quot;Nitrous&quot;</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span>
+<span class="n">ax3</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">labelcolor</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
+<span class="n">ax3</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">set_label_coords</span><span class="p">(</span><span class="mf">1.05</span><span class="p">,</span> <span class="mf">0.5</span> <span class="p">)</span>
+
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>  <span class="c1"># otherwise the right y-label is slightly clipped</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;Co2, Methane and Nitrous levels from 2012 to 2021&quot;</span><span class="p">,</span> <span class="n">fontsize</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xticks</span><span class="p">([])</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">HTML</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">&lt;style&gt;</span>
+<span class="s2">.output_png {</span>
+<span class="s2">    display: table-cell;</span>
+<span class="s2">    text-align: center;</span>
+<span class="s2">    vertical-align: middle;</span>
+<span class="s2">}</span>
+<span class="s2">&lt;/style&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+<div class="jp-Cell-outputWrapper">
+
+
+<div class="jp-OutputArea jp-Cell-outputArea">
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+
+
+
+
+<div class="jp-RenderedImage jp-OutputArea-output">
+<img src="javascript://"/>
+</div>
+
+</div>
+
+<div class="jp-OutputArea-child">
+
+    
+    <div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1560]:</div>
+
+
+
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult">
+
+
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<h2>Conclusions<a rel="noopener" class="anchor-link" href="#Conclusions">&#182;</a></h2>
+</div>
+</div>
+<div class="jp-Cell-inputWrapper"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput">
+<p>In this assignment, have successfully been able to get the data from the global warming API. We have obtained the temperature, ice area, methane level, Co2 level and nitrous level data and processed the data so that it can be easier to manipulate and present. Then, we have also saved the filtered data in the appropriate format which is the json format. We then started analysing the data starting from the statistical values of the data frames, plotting the values in a reasonably clear shape that is for the user to observe and look at. Analysing the data also included seeing the effect that the measurement has on each other.</p>
+<p>One particular challenge was filtering and processing the data before storing it in an appropriate format. We had to go over all the data, choose what we most care about, dropping some values, and adding others.</p>
+<p>A number of interesting improvements could be considered for further analysis of this data:</p>
+<ul>
+<li>The analysis could be extended to a larger number of measurements that have an effect on the global warming.</li>
+<li>Anthor thing is that correlation analysis between these measurements can be done more thoroughly</li>
+</ul>
+
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell-inputWrapper">
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In&#160;[&#160;]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor">
+     <div class="CodeMirror cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span> 
+</pre></div>
+
+     </div>
+</div>
+</div>
+</div>
+
+</div>
+
+
+
+
+
+
+
+
+
+<script type="text/javascript" src="/d2l/common/math/MathML.js?v=20.22.3.35882 "></script><script type="text/javascript">document.addEventListener('DOMContentLoaded', function() { D2LMathML.DesktopInit('https://s.brightspace.com/lib/mathjax/2.7.4/MathJax.js?config=MML_HTMLorMML','https://s.brightspace.com/lib/mathjax/2.7.4/MathJax.js?config=TeX-AMS-MML_HTMLorMML','130',true); });</script></body></html>
